@@ -3,7 +3,7 @@ name: Organize by Language
 on:
   push:
     branches:
-      - main  # Cambia esto si tu rama principal se llama 'master'
+      - main  # Si tu rama principal es 'master', cambia 'main' por 'master'
 
 jobs:
   organize:
@@ -14,26 +14,60 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Move files by extension
+      - name: Move folders by language and clean up
         run: |
-          # Crear las carpetas de destino
-          mkdir -p Python Java Cpp JavaScript Go Rust SQL
+          # 1. Crear las carpetas de destino
+          mkdir -p Python Java Cpp C JavaScript Go Rust SQL
           
-          # Mover archivos según su extensión
-          # (El 2>/dev/null evita errores si no hay archivos de ese tipo)
-          mv *.py Python/ 2>/dev/null || true
-          mv *.java Java/ 2>/dev/null || true
-          mv *.cpp Cpp/ 2>/dev/null || true
-          mv *.js JavaScript/ 2>/dev/null || true
-          mv *.go Go/ 2>/dev/null || true
-          mv *.rs Rust/ 2>/dev/null || true
-          mv *.sql SQL/ 2>/dev/null || true
+          # 2. Recorrer cada carpeta en la raíz
+          for dir in */; do
+            dir=${dir%/} # Quitar la barra del final
+            
+            # Ignorar carpetas de sistema y las que ya creamos
+            if [[ "$dir" == "Python" || "$dir" == "Java" || "$dir" == "Cpp" || "$dir" == "C" || "$dir" == "JavaScript" || "$dir" == "Go" || "$dir" == "Rust" || "$dir" == "SQL" || "$dir" == ".github" ]]; then
+              continue
+            fi
+            
+            # 3. Detectar el lenguaje y mover
+            if ls "$dir"/*.py 1> /dev/null 2>&1; then
+              mv "$dir" Python/
+              echo "Moved $dir to Python/"
+            elif ls "$dir"/*.java 1> /dev/null 2>&1; then
+              mv "$dir" Java/
+              echo "Moved $dir to Java/"
+            elif ls "$dir"/*.cpp 1> /dev/null 2>&1; then
+              mv "$dir" Cpp/
+              echo "Moved $dir to Cpp/"
+            elif ls "$dir"/*.c 1> /dev/null 2>&1; then
+              mv "$dir" C/
+              echo "Moved $dir to C/"
+            elif ls "$dir"/*.js 1> /dev/null 2>&1; then
+              mv "$dir" JavaScript/
+              echo "Moved $dir to JavaScript/"
+            elif ls "$dir"/*.go 1> /dev/null 2>&1; then
+              mv "$dir" Go/
+              echo "Moved $dir to Go/"
+            elif ls "$dir"/*.rs 1> /dev/null 2>&1; then
+              mv "$dir" Rust/
+              echo "Moved $dir to Rust/"
+            elif ls "$dir"/*.sql 1> /dev/null 2>&1; then
+              mv "$dir" SQL/
+              echo "Moved $dir to SQL/"
+            fi
+          done
 
       - name: Commit and push changes
         run: |
+          # Corregido el --global
           git config --global user.name "GitHub Action"
-          git config --user.email "action@github.com"
+          git config --global user.email "action@github.com"
+          
           git add .
-          # El '|| exit 0' evita que falle si no hubo archivos que mover
-          git commit -m "Auto-organize solutions by language" || exit 0
-          git push
+          
+          # Si hay cambios, hacer commit. Si no, salir sin error.
+          if git diff-index --quiet HEAD --; then
+            echo "No changes to commit"
+          else
+            git commit -m "Auto-organize solutions by language"
+            git push
+          fi
