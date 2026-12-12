@@ -1,0 +1,39 @@
+name: Organize by Language
+
+on:
+  push:
+    branches:
+      - main  # Cambia esto si tu rama principal se llama 'master'
+
+jobs:
+  organize:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Move files by extension
+        run: |
+          # Crear las carpetas de destino
+          mkdir -p Python Java Cpp JavaScript Go Rust SQL
+          
+          # Mover archivos según su extensión
+          # (El 2>/dev/null evita errores si no hay archivos de ese tipo)
+          mv *.py Python/ 2>/dev/null || true
+          mv *.java Java/ 2>/dev/null || true
+          mv *.cpp Cpp/ 2>/dev/null || true
+          mv *.js JavaScript/ 2>/dev/null || true
+          mv *.go Go/ 2>/dev/null || true
+          mv *.rs Rust/ 2>/dev/null || true
+          mv *.sql SQL/ 2>/dev/null || true
+
+      - name: Commit and push changes
+        run: |
+          git config --global user.name "GitHub Action"
+          git config --user.email "action@github.com"
+          git add .
+          # El '|| exit 0' evita que falle si no hubo archivos que mover
+          git commit -m "Auto-organize solutions by language" || exit 0
+          git push
